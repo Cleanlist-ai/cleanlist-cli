@@ -39,7 +39,7 @@ export const accountCommands: Command[] = [
         if (!value.startsWith('clapi_')) throw new CliError(EXIT.USAGE, 'That is not a Cleanlist API key (they start with clapi_).');
         cred = { type: 'api_key', key: value };
       } else if (ctx.test) {
-        throw new CliError(EXIT.USAGE, 'Test mode signs in with a test API key.', 'Run `cleanlist login --test --api-key -` and paste a clapi_test_ key (Settings → Developer → Test).');
+        throw new CliError(EXIT.USAGE, 'Test mode signs in with a test API key.', 'Run `cleanlist login --test --api-key -` and paste a clapi_test_ key (Settings → API keys → Test).');
       } else {
         cred = ctx.opts.device ? await loginDevice() : await loginLoopback();
       }
