@@ -97,8 +97,8 @@ and examples. Lists can be named by id or exact name.
 |---|---|
 | Account | `login`, `logout`, `whoami`, `profiles`, `use`, `credits`, `credits estimate`, `usage` |
 | People | `people search`, `people filters`, `people compile` |
-| Enrich | `enrich person`, `enrich company`, `enrich list`, `enrich task`, `enrich csv`, `enrich status`, `batch people`, `batch companies` |
-| Lists | `lists`, `lists get`, `lists create`, `lists rename`, `lists delete`, `lists rows`, `lists add`, `lists remove`, `lists import`, `lists export` |
+| Enrich | `enrich person`, `enrich company`, `enrich phone`, `enrich list`, `enrich task`, `enrich csv`, `enrich status`, `batch people`, `batch companies` |
+| Lists | `lists`, `lists get`, `lists create`, `lists rename`, `lists move`, `lists delete`, `lists rows`, `lists add`, `lists remove`, `lists import`, `lists export`, `folders`, `folders create`, `folders rename`, `folders delete` |
 | Smart agents (AI columns) | `smart-agents run`, `smart-agents list`, `smart-agents results` |
 | Signals and account data | `jobs search`, `job-changes list`, `job-changes check`, `linkedin posts`, `linkedin engagers`, `companies tech`, `companies signals`, `companies committee`, `companies org`, `meetings list`, `meetings read` |
 | GTM agents and plays | `agents list`, `agents get`, `agents create`, `agents update`, `agents on`, `agents off`, `agents run`, `agents runs`, `plays list`, `plays run`, `plays event`, `plays results` |
@@ -123,6 +123,12 @@ data pulls) first ask the API for a signed quote and show it:
   (exit 5).
 
 Credits are charged exactly as through the API.
+
+Person enrichments (`enrich person`, `enrich list`, `enrich task`, `enrich csv`,
+`batch people`) take `--records-only`: the run uses your plan's monthly records and
+never credits, so it holds and charges 0 credits, and anyone Cleanlist's own data doesn't have comes
+back not found. `enrich phone` (reverse phone lookup) has no quote: it asks first,
+then charges 2 credits only when the number matches someone.
 
 `agents on`, `agents run` and `plays run` start live work, so they go further.
 The API previews the run (what it does, the most it can spend, and whether its

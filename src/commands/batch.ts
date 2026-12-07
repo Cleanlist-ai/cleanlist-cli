@@ -1,7 +1,7 @@
 import { type Command, type Ctx, list, readInput, resolveList, spend } from '../context.js';
 import { mapColumns, parseCsv } from '../csv.js';
 import { CliError, EXIT } from '../errors.js';
-import { waitForWorkflow } from './enrich.js';
+import { recordsOnly, recordsOnlyOpt, waitForWorkflow } from './enrich.js';
 
 export const BATCH_MAX = 1000;
 const FIELDS = ['email', 'phone', 'profile'];
@@ -77,6 +77,7 @@ export const batchCommands: Command[] = [
     options: {
       fields: { type: 'string', multiple: true, desc: 'email, phone, profile (comma-separated). Default: email.' },
       list: { type: 'string', desc: 'Save the people into this list (default: your MCP Results list).' },
+      ...recordsOnlyOpt,
       wait: { type: 'boolean', desc: 'Wait for the lookup; the result adds `enrichment` with each person found.' },
       timeout: { type: 'string', desc: 'Give up waiting after this long (default 30m); exit 8.' },
     },
@@ -92,8 +93,9 @@ export const batchCommands: Command[] = [
       if (bad.length) throw new CliError(EXIT.USAGE, `--fields takes ${FIELDS.join(', ')}; got ${bad.join(', ')}.`);
       const items = readItems(ctx, 'people');
       const listId = ctx.opts.list ? await resolveList(ctx, ctx.opts.list) : undefined;
-      const { data } = await spend(ctx, { tool: 'batch_people_lookup', row_count: items.length, fields }, `Batch people lookup (${fields.join(', ')})`, (quote_id) =>
-        ctx.api.post('/api/v2/batch/people/lookup', { items, fields, quote_id, lead_list_id: listId }),
+      const ro = recordsOnly(ctx);
+      const { data } = await spend(ctx, { tool: 'batch_people_lookup', row_count: items.length, fields, ...ro }, `Batch people lookup (${fields.join(', ')})`, (quote_id) =>
+        ctx.api.post('/api/v2/batch/people/lookup', { items, fields, quote_id, lead_list_id: listId, ...ro }),
       );
       ctx.log(`Accepted ${data.accepted_rows} of ${data.total_rows} rows.${data.workflow_id ? ` Check it with \`cleanlist enrich status ${data.workflow_id}\`.` : ''}`);
       if (!ctx.opts.wait || !data.workflow_id) return data;

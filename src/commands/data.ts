@@ -202,6 +202,7 @@ export const dataCommands: Command[] = [
       phrase: { type: 'string', multiple: true, desc: 'Exact phrase a post contains (repeatable, up to 25).' },
       people: { type: 'string', desc: 'People filters engagers must match as JSON, or a JSON file (or -), e.g. {"job_titles_include":["VP Sales"]}. Required.' },
       'posted-within-days': { type: 'string', desc: 'Posts from the last N days, 1 to 90 (default 14).' },
+      who: { type: 'string', desc: 'engagers (default): people who reacted or commented; authors: people who wrote the posts.' },
       ...limitOpt(25, 100),
     },
     view: view(['full_name', 'title', 'company_name', 'engagement', 'linkedin_url']),
@@ -214,8 +215,11 @@ export const dataCommands: Command[] = [
       if (!authors.length && !phrases.length) throw new CliError(EXIT.USAGE, 'Pass --author or --phrase.');
       const people = jsonArg(ctx, 'people');
       if (!people || !Object.keys(people).length) throw new CliError(EXIT.USAGE, 'Pass --people, the people filters engagers must match.');
+      const who = ctx.opts.who;
+      if (who !== undefined && who !== 'engagers' && who !== 'authors') throw new CliError(EXIT.USAGE, '--who must be engagers or authors.');
       const body = {
         people,
+        ...(who ? { who } : {}),
         author_urls: authors,
         text_phrases: phrases,
         posted_within_days: intOpt(ctx.opts['posted-within-days'], 'posted-within-days') ?? 14,
