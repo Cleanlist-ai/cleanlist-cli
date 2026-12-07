@@ -1,5 +1,5 @@
 import { basename } from 'node:path';
-import { type Command, confirmAction, type Ctx, isTerminal, list, poll, readInput, requireArg, resolveList, spend } from '../context.js';
+import { type Command, confirmAction, type Ctx, isTerminal, list, maxCredits, poll, readInput, requireArg, resolveList, spend } from '../context.js';
 import { CliError, EXIT } from '../errors.js';
 import { exportCsv, importCsv } from './lists.js';
 
@@ -215,8 +215,12 @@ export const enrichCommands: Command[] = [
     examples: ['cleanlist enrich phone "+1 415 555 0100" --yes'],
     async run(ctx) {
       const phone = requireArg(ctx, 'phone number');
-      const lead_list_id = await scratchList(ctx);
+      // No quote for this route, so --dry-run can't price it; and a match costs 2.
+      if (ctx.opts['dry-run']) throw new CliError(EXIT.USAGE, '--dry-run is not supported here.', 'It costs 2 credits on a match and nothing on a miss.');
+      const max = maxCredits(ctx);
+      if (max !== undefined && max < 2) throw new CliError(EXIT.CREDITS, `A match costs 2 credits, above --max-credits ${max}.`);
       await confirmAction(ctx, `Look up ${phone}? 2 credits if it matches; a miss is free.`);
+      const lead_list_id = await scratchList(ctx);
       return (await ctx.api.post('/api/v2/enrichment/reverse-phone', { phone, lead_list_id })).data;
     },
   },

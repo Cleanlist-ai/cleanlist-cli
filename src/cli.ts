@@ -69,7 +69,7 @@ const GROUPS: [string, string][] = [
   ['Account', 'login logout whoami profiles use credits usage'],
   ['People', 'people'],
   ['Enrich', 'enrich batch'],
-  ['Lists', 'lists'],
+  ['Lists', 'lists folders'],
   ['Smart agents (AI columns)', 'smart-agents'],
   ['Signals and account data', 'jobs job-changes linkedin companies meetings'],
   ['GTM agents and plays', 'agents plays'],

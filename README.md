@@ -126,7 +126,7 @@ Credits are charged exactly as through the API.
 
 Person enrichments (`enrich person`, `enrich list`, `enrich task`, `enrich csv`,
 `batch people`) take `--records-only`: the run uses your plan's monthly records and
-never credits, so the quote is 0, and anyone Cleanlist's own data doesn't have comes
+never credits, so it holds and charges 0 credits, and anyone Cleanlist's own data doesn't have comes
 back not found. `enrich phone` (reverse phone lookup) has no quote: it asks first,
 then charges 2 credits only when the number matches someone.
 

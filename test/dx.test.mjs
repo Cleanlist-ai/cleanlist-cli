@@ -460,6 +460,20 @@ test('batch people --records-only: the quote and the lookup both carry records_o
   assert.equal(ctx.calls[1].body.records_only, true);
 });
 
+test('enrich phone: --dry-run and a --max-credits under 2 refuse before any call; no --yes asks before creating a list', async () => {
+  const { enrichCommands } = await import('../dist/commands/enrich.js');
+  const run = (opts) => {
+    const calls = [];
+    const api = { get: async (p) => (calls.push(p), { data: {} }), post: async (p) => (calls.push(p), { data: {} }) };
+    return { calls, p: cmd(enrichCommands, 'enrich phone').run({ args: ['+14155550100'], opts: { 'no-input': true, ...opts }, api, log() {} }) };
+  };
+  for (const [opts, code] of [[{ yes: true, 'dry-run': true }, EXIT.USAGE], [{ yes: true, 'max-credits': '1' }, EXIT.CREDITS], [{}, EXIT.CONFIRM]]) {
+    const r = run(opts);
+    await assert.rejects(r.p, (e) => e.exitCode === code);
+    assert.deepEqual(r.calls, []);
+  }
+});
+
 test('folders: a name resolves to its id; an unknown name is not found', async () => {
   const api = { get: async () => ({ data: { folders: [{ folder_id: 'f1', name: 'ABM' }, { folder_id: 'f2', name: 'Events' }] } }) };
   assert.equal(await resolveFolder({ api }, 'ABM'), 'f1');
