@@ -96,27 +96,29 @@ function effectsNote(effects: string[] | null | undefined): string {
  */
 export async function confirmSpend(ctx: Ctx, estimate: Record<string, unknown>, what: string): Promise<Quote> {
   const { data: q } = await ctx.api.post<Quote>('/api/v2/credits/estimate', estimate);
-  const summary = `${what}: ${q.estimated_cost.toLocaleString()} credits for ${q.row_count.toLocaleString()} row(s). Balance ${q.available_credits.toLocaleString()}.`;
+  // What the run actually holds: 0 for records-only (or Premium sources off), else estimated_cost.
+  const cost = q.credits_to_hold ?? q.estimated_cost;
+  const summary = `${what}: ${cost.toLocaleString()} credits for ${q.row_count.toLocaleString()} row(s). Balance ${q.available_credits.toLocaleString()}.`;
   if (ctx.opts['dry-run']) throw new DryRun(q);
   const note = [effectsNote(q.effects), q.crm_note].filter(Boolean).join(' ');
   // Refusals carry the quote in the error; only log it when going ahead or asking.
   const announce = () => ctx.log(summary + (note ? `\n${note}` : ''));
 
   if (!q.sufficient) {
-    throw new CliError(EXIT.CREDITS, `Not enough credits: needs ${q.credits_to_hold ?? q.estimated_cost}, balance ${q.available_credits}.`, 'Buy credits or narrow the job.', { quote: q });
+    throw new CliError(EXIT.CREDITS, `Not enough credits: needs ${cost}, balance ${q.available_credits}.`, 'Buy credits or narrow the job.', { quote: q });
   }
   const max = maxCredits(ctx);
-  if (max !== undefined && q.estimated_cost > max) {
-    throw new CliError(EXIT.CREDITS, `Quote of ${q.estimated_cost} credits is above --max-credits ${max}.`, 'Raise --max-credits, or narrow the job.', { quote: q });
+  if (max !== undefined && cost > max) {
+    throw new CliError(EXIT.CREDITS, `Quote of ${cost} credits is above --max-credits ${max}.`, 'Raise --max-credits, or narrow the job.', { quote: q });
   }
   // A run always asks, even at 0 credits: it can email people or write to a CRM.
-  if (ctx.opts.yes || (q.estimated_cost === 0 && !q.effects)) {
+  if (ctx.opts.yes || (cost === 0 && !q.effects)) {
     announce();
     return q;
   }
   if (interactive(ctx.opts)) {
     announce();
-    if (await ask(q.estimated_cost ? `Spend ${q.estimated_cost.toLocaleString()} credits?` : 'Go ahead?')) return q;
+    if (await ask(cost ? `Spend ${cost.toLocaleString()} credits?` : 'Go ahead?')) return q;
     throw new CliError(EXIT.CONFIRM, 'Cancelled. No credits were spent.');
   }
   throw new CliError(

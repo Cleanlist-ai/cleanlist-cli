@@ -474,6 +474,16 @@ test('enrich phone: --dry-run and a --max-credits under 2 refuse before any call
   }
 });
 
+test('a quote that holds 0 credits passes --max-credits 0 even when estimated_cost is above it', async () => {
+  const file = tmpFile('email\na@x.io\n');
+  const held0 = { ...quote, estimated_cost: 5, credits_to_hold: 0 };
+  const ctx = batchCtx(file, { yes: true, 'max-credits': '0' }, { 'POST /api/v2/credits/estimate': held0, 'POST /api/v2/batch/people/lookup': { total_rows: 1, accepted_rows: 1, rows: [] } });
+  await cmd(batchCommands, 'batch people').run(ctx);
+  assert.equal(ctx.calls.length, 2);
+  const over = batchCtx(file, { yes: true, 'max-credits': '0' }, { 'POST /api/v2/credits/estimate': { ...quote, estimated_cost: 5 } });
+  await assert.rejects(cmd(batchCommands, 'batch people').run(over), (e) => e.exitCode === EXIT.CREDITS);
+});
+
 test('folders: a name resolves to its id; an unknown name is not found', async () => {
   const api = { get: async () => ({ data: { folders: [{ folder_id: 'f1', name: 'ABM' }, { folder_id: 'f2', name: 'Events' }] } }) };
   assert.equal(await resolveFolder({ api }, 'ABM'), 'f1');
