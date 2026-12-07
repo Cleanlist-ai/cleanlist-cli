@@ -6,8 +6,9 @@ import { chunkRows, hasIdentity, mapColumns, parseCsv } from '../csv.js';
 import { type Command, confirmAction, type Ctx, intOpt, list, poll, readInput, resolveList } from '../context.js';
 import { CliError, EXIT } from '../errors.js';
 import { printRows } from '../output.js';
+import { resolveFolder } from './folders.js';
 
-const LEAD_COLUMNS = ['full_name', 'title', 'company', 'email', 'phone', 'linkedin_url'];
+const LEAD_COLUMNS = ['full_name', 'title', 'company', 'email', 'phone', 'phone_type', 'linkedin_url'];
 const enc = encodeURIComponent;
 
 /**
@@ -116,12 +117,12 @@ export const listCommands: Command[] = [
     options: {
       limit: { type: 'string', desc: 'Page size (default 50).' },
       cursor: { type: 'string', desc: 'Next-page cursor from a previous call.' },
-      folder: { type: 'string', desc: 'Only lists in this folder id.' },
+      folder: { type: 'string', desc: 'Only lists in this folder (id or exact name).' },
     },
     view: { rows: (d) => d.lists, columns: ['name', 'lead_count', 'list_id', 'owner_name', 'visibility', 'created_at'] },
     examples: ['cleanlist lists', 'cleanlist lists --json | jq -r \'.lists[].name\''],
     async run(ctx) {
-      return (await ctx.api.get('/api/v2/lead-lists', { limit: ctx.opts.limit ?? 50, cursor: ctx.opts.cursor, folder_id: ctx.opts.folder })).data;
+      return (await ctx.api.get('/api/v2/lead-lists', { limit: ctx.opts.limit ?? 50, cursor: ctx.opts.cursor, folder_id: ctx.opts.folder ? await resolveFolder(ctx, ctx.opts.folder) : undefined })).data;
     },
   },
   {
@@ -137,11 +138,28 @@ export const listCommands: Command[] = [
     name: 'lists create',
     args: '<name>',
     summary: 'Create a list. Returns the existing list if one with this name already exists (reused: true).',
-    options: { description: { type: 'string', desc: 'List description.' } },
-    examples: ['cleanlist lists create "Q4 ABM"'],
+    options: {
+      description: { type: 'string', desc: 'List description.' },
+      folder: { type: 'string', desc: 'File it in this folder (id or exact name; see `folders`).' },
+    },
+    examples: ['cleanlist lists create "Q4 ABM"', 'cleanlist lists create "Q4 ABM" --folder ABM'],
     async run(ctx) {
       if (!ctx.args[0]) throw new CliError(EXIT.USAGE, 'Pass the new list name.');
-      return (await ctx.api.post('/api/v2/lead-lists', { name: ctx.args[0], description: ctx.opts.description })).data;
+      const folder_id = ctx.opts.folder ? await resolveFolder(ctx, ctx.opts.folder) : undefined;
+      return (await ctx.api.post('/api/v2/lead-lists', { name: ctx.args[0], description: ctx.opts.description, folder_id })).data;
+    },
+  },
+  {
+    name: 'lists move',
+    args: '<list> [folder]',
+    summary: 'File a list in a folder, or take it out of its folder with --unfile.',
+    options: { unfile: { type: 'boolean', desc: 'Take the list out of its folder.' } },
+    examples: ['cleanlist lists move "Q4 ABM" ABM', 'cleanlist lists move "Q4 ABM" --unfile'],
+    async run(ctx) {
+      if (!ctx.args[1] === !ctx.opts.unfile) throw new CliError(EXIT.USAGE, 'Pass the list and a folder, or the list and --unfile.');
+      const id = await resolveList(ctx, ctx.args[0]);
+      const folder_id = ctx.opts.unfile ? null : await resolveFolder(ctx, ctx.args[1]);
+      return (await ctx.api.request('PATCH', `/api/v2/lead-lists/${enc(id)}`, { body: { folder_id } })).data;
     },
   },
   {

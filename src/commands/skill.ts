@@ -17,6 +17,7 @@ ask the user to run \`cleanlist login\` or set CLEANLIST_API_KEY).
 - Find people at companies: \`cleanlist people search --company-domains-file domains.txt --title "VP Sales" --json\`
   then save: \`cleanlist lists add "<list>" --from-task <task_id>\`
 - Export a list: \`cleanlist lists export "<list>" -o out.csv\`
+- File lists: \`cleanlist folders\`, \`cleanlist folders create ABM\`, \`cleanlist lists move "<list>" ABM\`
 - Read a list: \`cleanlist lists rows "<list>" --all --format jsonl\`
 - AI column: \`cleanlist smart-agents run "<list>" --column Hook --prompt "..." --rows 10 --dry-run\`
 - GTM agents: \`cleanlist agents list\`, \`cleanlist agents run <agent_id> --dry-run\`,
@@ -34,7 +35,8 @@ ask the user to run \`cleanlist login\` or set CLEANLIST_API_KEY).
 - Paid commands print a quote. Exit 7 means confirmation is required: show the
   user the cost and any CRM note (enriched people may be pushed to their CRM),
   and only re-run with \`--yes\` after they approve. A quote is not approval.
-  Use \`--max-credits N\` as a ceiling.
+  Use \`--max-credits N\` as a ceiling. Person enrichments take \`--records-only\`
+  (monthly records, 0 credits; misses anyone Cleanlist's own data doesn't have).
 - Search seniority values: Owner / Partner, CXO, Vice President, Director,
   Manager, Senior, Entry, Training. Industry labels: \`people filters company_industries <word>\`.
 - Keep rows out of the conversation: write files with \`-o\`/\`--format csv\` and

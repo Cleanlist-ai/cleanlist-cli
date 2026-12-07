@@ -66,6 +66,8 @@ export interface Quote {
   available_credits: number;
   row_count: number;
   sufficient: boolean;
+  /** What the run holds when it starts: 0 for a records-only run, else estimated_cost. */
+  credits_to_hold?: number | null;
   expires_at: number;
   tool: string;
   crm_note?: string | null;
@@ -101,7 +103,7 @@ export async function confirmSpend(ctx: Ctx, estimate: Record<string, unknown>, 
   const announce = () => ctx.log(summary + (note ? `\n${note}` : ''));
 
   if (!q.sufficient) {
-    throw new CliError(EXIT.CREDITS, `Not enough credits: needs ${q.estimated_cost}, balance ${q.available_credits}.`, 'Buy credits or narrow the job.', { quote: q });
+    throw new CliError(EXIT.CREDITS, `Not enough credits: needs ${q.credits_to_hold ?? q.estimated_cost}, balance ${q.available_credits}.`, 'Buy credits or narrow the job.', { quote: q });
   }
   const max = maxCredits(ctx);
   if (max !== undefined && q.estimated_cost > max) {

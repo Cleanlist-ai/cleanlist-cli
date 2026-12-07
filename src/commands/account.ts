@@ -168,6 +168,7 @@ export const accountCommands: Command[] = [
       'agent-type': { type: 'string', desc: 'run_smart_agent agent type.' },
       task: { type: 'string', desc: 'Search task id, for cohort tools.' },
       data: { type: 'string', multiple: true, desc: 'Data points for cohort tools: Email, Phone, LinkedIn.' },
+      'records-only': { type: 'boolean', desc: 'Person enrichments: price a run on monthly records only (0 credits).' },
     },
     examples: ['cleanlist credits estimate enrich_list --list "Q4 ABM" --scope full'],
     async run(ctx) {
@@ -181,6 +182,7 @@ export const accountCommands: Command[] = [
         agent_type: ctx.opts['agent-type'],
         task_id: ctx.opts.task,
         data_points: list(ctx.opts.data),
+        ...(ctx.opts['records-only'] ? { records_only: true } : {}),
       };
       try {
         await confirmSpend({ ...ctx, opts: { ...ctx.opts, 'dry-run': true } }, body, tool);

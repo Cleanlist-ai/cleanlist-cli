@@ -9,6 +9,7 @@ import { test } from 'node:test';
 import { Api, retryDelayMs } from '../dist/api.js';
 import { batchCommands, parseItems } from '../dist/commands/batch.js';
 import { completionScript } from '../dist/commands/completion.js';
+import { resolveFolder } from '../dist/commands/folders.js';
 import { eventCommands, signature, sinceOpt } from '../dist/commands/events.js';
 import { codexBlock, desktopConfigPath, lineDiff, MCP_URL } from '../dist/commands/mcp.js';
 import { decodeFrames, encodeFrame } from '../dist/ws.js';
@@ -449,6 +450,21 @@ test('batch people: one quote for the batch, then the lookup with its quote_id',
   await cmd(batchCommands, 'batch people').run(ctx);
   assert.deepEqual(ctx.calls[0].body, { tool: 'batch_people_lookup', row_count: 2, fields: ['email', 'phone'] });
   assert.deepEqual(ctx.calls[1].body, { items: [{ email: 'a@x.io' }, { email: 'b@x.io' }], fields: ['email', 'phone'], quote_id: 'qte_1', lead_list_id: undefined });
+});
+
+test('batch people --records-only: the quote and the lookup both carry records_only', async () => {
+  const file = tmpFile('email\na@x.io\n');
+  const ctx = batchCtx(file, { yes: true, 'records-only': true }, { 'POST /api/v2/credits/estimate': quote, 'POST /api/v2/batch/people/lookup': { total_rows: 1, accepted_rows: 1, rows: [] } });
+  await cmd(batchCommands, 'batch people').run(ctx);
+  assert.equal(ctx.calls[0].body.records_only, true);
+  assert.equal(ctx.calls[1].body.records_only, true);
+});
+
+test('folders: a name resolves to its id; an unknown name is not found', async () => {
+  const api = { get: async () => ({ data: { folders: [{ folder_id: 'f1', name: 'ABM' }, { folder_id: 'f2', name: 'Events' }] } }) };
+  assert.equal(await resolveFolder({ api }, 'ABM'), 'f1');
+  assert.equal(await resolveFolder({ api }, 'f2'), 'f2');
+  await assert.rejects(resolveFolder({ api }, 'Nope'), (e) => e.exitCode === EXIT.NOT_FOUND);
 });
 
 test('batch people: without --yes and no TTY exits 7 and runs nothing; bad --fields and >1,000 rows refuse first', async () => {

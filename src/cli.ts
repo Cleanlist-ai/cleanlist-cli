@@ -13,6 +13,7 @@ import { batchCommands } from './commands/batch.js';
 import { completionCommand } from './commands/completion.js';
 import { dataCommands } from './commands/data.js';
 import { enrichCommands } from './commands/enrich.js';
+import { folderCommands } from './commands/folders.js';
 import { eventCommands } from './commands/events.js';
 import { inboxCommands } from './commands/inbox.js';
 import { listCommands } from './commands/lists.js';
@@ -32,6 +33,7 @@ const COMMANDS: Command[] = [
   ...enrichCommands,
   ...batchCommands,
   ...listCommands,
+  ...folderCommands,
   ...smartAgentCommands,
   ...dataCommands,
   ...agentCommands,
